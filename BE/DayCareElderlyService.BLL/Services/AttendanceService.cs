@@ -59,6 +59,13 @@ public class AttendanceService : IAttendanceService
         var today = VietnamTime.Today;
         var now = VietnamTime.Now;
 
+        // BR-33: chỉ nhân viên được phân cụ trong kế hoạch hôm nay mới được check-in cụ đó (không điểm danh chéo)
+        var assigned = await StaffScope.GetAssignedElderlyIdsAsync(_context, userId, today);
+        if (!assigned.Contains(request.ElderlyId))
+        {
+            return FailCheckIn(403, StaffScope.NotAssignedMessage);
+        }
+
         var existed = await _context.AttendanceRecords
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.ElderlyId == request.ElderlyId && a.AttendanceDate == today);
@@ -150,6 +157,13 @@ public class AttendanceService : IAttendanceService
 
         var today = VietnamTime.Today;
         var now = VietnamTime.Now;
+
+        // BR-33: chỉ nhân viên được phân cụ hôm nay mới được check-out cụ đó
+        var assigned = await StaffScope.GetAssignedElderlyIdsAsync(_context, userId, today);
+        if (!assigned.Contains(request.ElderlyId))
+        {
+            return FailCheckOut(403, StaffScope.NotAssignedMessage);
+        }
 
         var record = await _context.AttendanceRecords
             .FirstOrDefaultAsync(a => a.ElderlyId == request.ElderlyId && a.AttendanceDate == today);
